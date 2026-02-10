@@ -1,59 +1,58 @@
-const SYMBOL_TO_ID = {
-  btc: 'bitcoin',
-  eth: 'ethereum',
-  sol: 'solana',
-  usdc: 'usd-coin',
-  usdt: 'tether',
-  bnb: 'binancecoin',
-  matic: 'matic-network',
-  link: 'chainlink'
-};
-
-function normalizeSymbols(symbols) {
-  if (!Array.isArray(symbols) || symbols.length === 0) {
-    return [];
-  }
-  return symbols.map((s) => String(s).trim().toLowerCase()).filter(Boolean);
-}
-
-function mapSymbolsToIds(symbols) {
-  const unknown = [];
-  const ids = [];
-
-  for (const symbol of symbols) {
-    const id = SYMBOL_TO_ID[symbol];
-    if (!id) {
-      unknown.push(symbol);
-      continue;
-    }
-    ids.push(id);
-  }
-
-  return { ids: [...new Set(ids)], unknown };
-}
-
-async function fetchPrices(ids) {
-  const params = new URLSearchParams({
-    ids: ids.join(','),
-    vs_currencies: 'usd',
-    include_24hr_change: 'true',
-    include_market_cap: 'true'
-  });
-
-  const url = `https://api.coingecko.com/api/v3/simple/price?${params.toString()}`;
+async function fetchJson(url) {
   const response = await fetch(url, { headers: { accept: 'application/json' } });
-
   if (!response.ok) {
     const text = await response.text();
     throw new Error(`coingecko_error_${response.status}:${text.slice(0, 200)}`);
   }
-
   return response.json();
 }
 
+function normalizeTokenInput(token) {
+  return String(token || '').trim().toLowerCase();
+}
+
+function formatTopMarketRow(row) {
+  return {
+    id: row.id,
+    symbol: row.symbol,
+    name: row.name,
+    rank: row.market_cap_rank,
+    priceUsd: row.current_price,
+    marketCapUsd: row.market_cap,
+    change24hPct: row.price_change_percentage_24h
+  };
+}
+
+async function fetchTop100Markets() {
+  const params = new URLSearchParams({
+    vs_currency: 'usd',
+    order: 'market_cap_desc',
+    per_page: '100',
+    page: '1',
+    sparkline: 'false',
+    price_change_percentage: '24h'
+  });
+
+  const url = `https://api.coingecko.com/api/v3/coins/markets?${params.toString()}`;
+  const rows = await fetchJson(url);
+  return Array.isArray(rows) ? rows.map(formatTopMarketRow) : [];
+}
+
+function findCoinFromTop100(top100, tokenInput) {
+  const token = normalizeTokenInput(tokenInput);
+  if (!token) {
+    return null;
+  }
+
+  return (
+    top100.find((coin) => coin.id === token) ||
+    top100.find((coin) => coin.symbol === token) ||
+    null
+  );
+}
+
 module.exports = {
-  SYMBOL_TO_ID,
-  normalizeSymbols,
-  mapSymbolsToIds,
-  fetchPrices
+  normalizeTokenInput,
+  fetchTop100Markets,
+  findCoinFromTop100
 };

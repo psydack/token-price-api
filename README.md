@@ -1,28 +1,35 @@
 # Token Price API
 
-x402 API for real-time USD prices and market cap for common crypto tokens.
+x402 API for real-time crypto pricing with two pricing tiers:
 
-## Endpoint
+- `GET /api/price/top100` -> **$0.05** (top 100 most popular coins)
+- `POST /api/price/token` -> **$0.001** (one specific token)
+- `POST /api/price` -> **$0.001** (legacy alias for specific token)
 
-### POST /api/price
+## Endpoints
 
-Request:
-
-```json
-{ "symbols": ["btc", "eth", "sol"] }
-```
-
-Response:
+### GET /api/price/top100
 
 ```json
 {
-  "source": "coingecko",
-  "symbols": ["btc", "eth", "sol"],
-  "unknown": [],
-  "prices": {
-    "bitcoin": { "usd": 50000 },
-    "ethereum": { "usd": 3000 },
-    "solana": { "usd": 120 }
-  }
+  "count": 100,
+  "currency": "usd",
+  "coins": [
+    {
+      "id": "bitcoin",
+      "symbol": "btc",
+      "name": "Bitcoin",
+      "rank": 1,
+      "priceUsd": 68000
+    }
+  ]
+}
+```
+
+### POST /api/price/token
+
+```json
+{
+  "token": "btc"
 }
 ```
